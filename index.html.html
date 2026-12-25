@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viaje por el Sistema Solar - 1500 Años</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #050515;
+            --bg-secondary: #0a0a25;
+            --bg-tertiary: #1a1a3a;
+            --fg-primary: #e8e8f8;
+            --fg-secondary: #a0a0c0;
+            --fg-muted: #606080;
+            --accent: #00d4aa;
+            --accent-glow: rgba(0, 212, 170, 0.4);
+            --card-bg: rgba(15, 15, 35, 0.8);
+            --border: rgba(0, 212, 170, 0.2);
+        }
+
+        html, #root {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--fg-primary);
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Fondo dinámico */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(0, 100, 150, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(100, 0, 150, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(0, 212, 170, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        #app {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Canvas para el sistema solar */
+        #solar-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Overlay */
+        .ui-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 1rem 2rem;
+            pointer-events: auto;
+            z-index: 10;
+            background: linear-gradient(180deg, rgba(5, 5, 21, 0.9) 0%, rgba(10, 10, 35, 0.95) 100%);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent) 0%, #0088aa 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.2rem;
+            color: #050515;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .logo-text {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1.3rem;
+            letter-spacing: 0.3em;
+            color: var(--fg-primary);
+        }
+
+        .header-info {
+            text-align: right;
+        }
+
+        .header-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--fg-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .header-subtitle {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--fg-primary);
+        }
+
+        /* Controls */
+        .controls {
+            position: fixed;
+            bottom: 2rem;
+            left: 2rem;
+            right: 2rem;
+            pointer-events: auto;
+            z-index: 10;
+        }
+
+        .control-panel {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            backdrop-filter: blur(20px);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .control-panel h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--fg-muted);
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .time-control {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .time-step {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .time-step-btn {
+            width: 36px;
+            height: 36px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--fg-primary);
+            font-size: 0.7rem;
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .time-step-btn:hover {
+            background: var(--accent);
+            color: #050515;
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+
+        .time-step-btn.active {
+            background: var(--accent);
+            color: #050515;
+        }
+
+        .year-display {
+            font-size: 0.85rem;
+            color: var(--fg-secondary);
+            white-space: nowrap;
+        }
+
+        .speed-control {
+            margin-top: 1rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .speed-btn {
+            width: 32px;
+            height: 32px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--fg-primary);
+            font-size: 0.6rem;
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .speed-btn:hover {
+            border-color: var(--accent);
+            background: rgba(0, 212, 170, 0.2);
+        }
+
+        .speed-btn.active {
+            background: var(--accent);
+            color: #050515;
+        }
+
+        /* Info panel */
+        .info-panel {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            backdrop-filter: blur(20px);
+            min-width: 250px;
+            max-width: 300px;
+            pointer-events: auto;
+            z-index: 10;
+        }
+
+        .info-panel h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--fg-muted);
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .info-item {
+            margin-bottom: 0.75rem;
+        }
+
+        .info-label {
+            font-size: 0.65rem;
+            color: var(--fg-muted);
+            margin-bottom: 0.25rem;
+            display: block;
+        }
+
+        .info-value {
+            font-size: 0.9rem;
+            color: var(--fg-primary);
+            line-height: 1.4;
+        }
+
+        .info-value .epoch {
+            color: var(--accent);
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .info-value .description {
+            color: var(--fg-secondary);
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+            display: block;
+        }
+
+        /* Legend */
+        .legend {
+            position: fixed;
+            bottom: 2rem;
+            left: 2rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            backdrop-filter: blur(20px);
+            z-index: 10;
+            max-width: 200px;
+        }
+
+        .legend h3 {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--fg-muted);
+            margin-bottom: 0.75rem;
+            text-align: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0.3rem 0;
+            font-size: 0.7rem;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        /* Mobile menu */
+        .menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--fg-primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .menu-btn {
+                display: block;
+            }
+
+            .header .container {
+                justify-content: space-between;
+            }
+
+            .controls {
+                bottom: 1rem;
+            }
+
+            .info-panel {
+                top: 1rem;
+                right: 1rem;
+                min-width: 200px;
+                padding: 1rem;
+            }
+
+            .legend {
+                bottom: 1rem;
+                left: 1rem;
+                padding: 0.75rem;
+            }
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition-duration: 0s !important;
+                animation-duration: 0s !important;
+                animation-iteration-count: 1 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="container">
+                <div class="logo">
+                    <div class="logo-icon">S</div>
+                    <div class="logo-text">Sistema Solar</div>
+                </div>
+                <div class="header-info">
+                    <div class="header-title">Controles de Tiempo</div>
+                    <div class="header-subtitle">1500 años de viaje cósmico</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sistema Solar 3D -->
+        <canvas id="solar-canvas"></canvas>
+
+        <!-- UI Overlays -->
+        <div class="ui-overlay">
+            <!-- Info Panel -->
+            <div class="info-panel" id="infoPanel">
+                <h3>Epoch Information</h3>
+                <div id="infoContent">
+                    <p>Select a year to begin the journey</p>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="controls">
+                <div class="control-panel">
+                    <h3>Tiempo</h3>
+                    <div class="time-control" id="timeControl">
+                        <div class="time-step">
+                            <button class="time-step-btn" data-step="-100" aria-label="Retroceder 100 años">-100</div>
+                            <span class="year-display" id="yearDisplay">525 d.C.</span>
+                            <div class="time-step">
+                                <button class="time-step-btn" data-step="+100" aria-label="Avanzar 100 años">+100</div>
+                            </div>
+                        </div>
+                        <div class="time-step">
+                            <button class="time-step-btn" data-step="-1000" aria-label="Retroceder 1000 años">-1k</div>
+                            <div class="year-display" id="yearDisplay2">525 d.C.</div>
+                            <div class="time-step">
+                                <button class="time-step-btn" data-step="+1000" aria-label="Avanzar 1000 años">+1k</div>
+                            </div>
+                        </div>
+                        <div class="speed-control">
+                            <button class="speed-btn" data-speed="1x" aria-speed="1">1x</button>
+                            <button class="speed-btn" data-speed="10x" aria-speed="10">10x</button>
+                            <button class="speed-btn" data-speed="100x" aria-speed="100">100x</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Info panel content -->
+                <div class="info-panel" style="top: 8rem; right: 2rem;">
+                    <h3>Contexto Histórico</h3>
+                    <div id="historicalContext">
+                        <p>Selecciona un año para ver qué sucedía en la Tierra</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="legend">
+                <h3>Sistema Solar</h3>
+                <div class="legend-item">
+                    <span class="legend-color" style="background: #ffd700;"></span>
+                    <span>Sol</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-color" style="background: #e0e0e0;"></span>
+                    <span>Planetas</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-color" style="background: #ff6b6b;"></span>
+                    <span>Terrestres</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-color" style="background: #4ecdc4;"></span>
+                    <span>Gas Giant</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer style="position: fixed; bottom: 0; left: 0; right: 0; padding: 1rem 2rem; text-align: center; pointer-events: auto; z-index: 10; color: var(--fg-secondary); font-size: 0.7rem;">
+            <p>Viaje por el Sistema Solar • 525 d.C. - 2026 d.C. • Haz clic en los planetas para más información</p>
+        </footer>
+    </div>
+
+    <!-- Music Toggle -->
+    <button id="musicToggle" aria-label="Alternar música ambiental" style="
+        position: fixed;
+        top: 2rem;
+        left: 2rem;
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        width: 48px;
+        height: 48px;
+        color: var(--fg-primary);
+        font-size: 1rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        transition: all 0.2s ease;
+    ":hover {
+        background: var(--accent);
+        color: #050515;
+        border-color: var(--accent);
+        transform: scale(1.1);
+    }" aria-pressed="false">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="width: 20px; height: 20px;">
+            <path d="M12 1L3 5v6c0 5.52 3.82 10.74 9 12 5.18-1.26 9-6.48 9-12V5l-9-4zM12 22c-4.41-1.07-7.08-3.77-8.5-6.5S3.5 10.08 3.5 7s3.89-4.33 8.5-5.83C4.82 3.03 7.35 2 12 2s7.18 1.03 8.5 3.33 11.58 7.36 11.5 12.74-7.09 11.41-8.5 12.05z"/>
+        </svg>
+    </button>
+
+    <script type="module">
+        // Import Three.js from CDN
+        import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+        import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+        import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
+        import { SMAAPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/SMAAPass.js';
+
+        // Wait for DOM to be ready
+        document.addEventListener('DOMContentLoaded', init);
+
+        // State
+        let scene, camera, renderer, controls;
+        let solarSystem;
+        let clock;
+        let timeProgress = 0; // 0 to 1 (1500 years)
+        let isPlaying = false;
+        let audioContext = null;
+        let musicEnabled = true;
+
+        // Historical data for key years
+        const historicalData = {
+            '525': {
+                year: '525 d.C.',
+                context: 'Siglo VI: Final del Imperio Romano en Occidente, inicio de la Edad Media. En Mesoamérica, Clásico Maya tardío. En China, Dinastía Wei del Norte.',
+                events: ['Compilación de las Leyes de Justiniano', 'Fundación de la ciudad de Chang'an como capital']
+            },
+            '1000': {
+                year: '1000 d.C.',
+                context: 'Siglo XI: Imperio Chola en su apogeo en la India. Los vikingos exploran América del Norte. El Califato Fatímida domina Egipto.',
+                events: ['Batalha de al-Zahra', 'Exploración vikinga de Terranova']
+            },
+            '1500': {
+                year: '1500 d.C.',
+                context: 'Final del Renacimiento. Colón prepara su viaje. Imperio Azteca en México. Imperio Inca en los Andes.',
+                events: ['Viaje de Vasco da Gama a la India', 'Muerte de Lorenzo de Médici']
+            },
+            '2026': {
+                year: '2026 d.C.',
+                context: 'Era contemporánea. Exploración espacial continua. Civilización global.',
+                events: ['Misiones Artemis a la Luna', 'Conectividad global']
+            }
+        };
+
+        // Planet data with orbital parameters
+        const planetData = {
+            sun: {
+                name: 'Sol',
+                radius: 16,
+                distance: 0,
+                color: 0xffd700,
+                speed: 0.001,
+                info: 'Estrella central, 99.8% de la masa del sistema solar'
+            },
+            mercury: {
+                name: 'Mercurio',
+                radius: 1.2,
+                distance: 45,
+                color: 0xbcbcbc,
+                speed: 0.04,
+                info: 'Planeta más pequeño y cercano al Sol'
+            },
+            venus: {
+                name: 'Venus',
+                radius: 1.5,
+                distance: 68,
+                color: 0xffa500,
+                speed: 0.03,
+                info: 'Hermano de la Tierra, atmósfera densa de dióxido de carbono'
+            },
+            earth: {
+                name: 'Tierra',
+                radius: 1.5,
+                distance: 85,
+                color: 0x4ecdc4,
+                speed: 0.025,
+                info: 'Nuestro hogar, único planeta conocido con vida'
+            },
+            mars: {
+                name: 'Marte',
+                radius: 1.2,
+                distance: 112,
+                color: 0xd73b5c,
+                speed: 0.02,
+                info: 'El planeta rojo, objetivo de futura exploración humana'
+            },
+            jupiter: {
+                name: 'Júpiter',
+                radius: 5.5,
+                distance: 165,
+                color: 0xD1913D,
+                speed: 0.008,
+                info: 'El gigante gasoso, más de 300 veces la masa de la Tierra',
+                rings: true
+            },
+            saturn: {
+                name: 'Saturno',
+                radius: 4.5,
+                distance: 220,
+                color: 0xffa500,
+                speed: 0.006,
+                info: 'Conocido por sus majestuosos anillos de hielo',
+                rings: true
+            },
+            uranus: {
+                name: 'Urano',
+                radius: 2.3,
+                distance: 285,
+                color: 0x4ecdc4,
+                speed: 0.004,
+                info: 'Gigante de hielo con eje de rotación casi horizontal',
+                rings: true
+            },
+            neptune: {
+                name: 'Neptuno',
+                radius: 2.2,
+                distance: 340,
+                color: 0x4a90e2,
+                speed: 0.003,
+                info: 'Viento más fuerte del sistema solar, gigante de hielo'
+            }
+        };
+
+        function init() {
+            createScene();
+            createSolarSystem();
+            createLights();
+            createComposer();
+            setupControls();
+            createMusic();
+            animate();
+            setupEventListeners();
+        }
+
+        function createScene() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x050515);
+            scene.fog = new THREE.Fog(0x050515, 500, 2000);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
+            camera.position.set(0, 100, 350);
+
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: document.getElementById('solar-canvas'),
+                antialias: true,
+                alpha: true 
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACEStrToneMapping;
+            renderer.toneMappingExposure = 1.2;
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2.1;
+            controls.minDistance = 100;
+            controls.maxDistance = 800;
+        }
+
+        function createSolarSystem() {
+            solarSystem = new THREE.Group();
+            scene.add(solarSystem);
+
+            // Sun
+            const sunGeo = new THREE.SphereGeometry(16, 64, 64);
+            const sunMat = new THREE.MeshStandardMaterial({ 
+                color: planetData.sun.color,
+                emissive: planetData.sun.color,
+                emissiveIntensity: 1.5
+            });
+            const sun = new THREE.Mesh(sunGeo, sunMat);
+            sun.userData = planetData.sun;
+            solarSystem.add(sun);
+
+            // Add sun glow
+            const sunGlowGeo = new THREE.SphereGeometry(20, 32, 32);
+            const sunGlowMat = new THREE.MeshBasicMaterial({ 
+                color: 0xffd700,
+                transparent: true,
+                opacity: 0.3
+            });
+            const sunGlow = new THREE.Mesh(sunGlowGeo, sunGlowMat);
+            sun.add(sunGlow);
+
+            // Planets
+            const planetOrder = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+
+            planetOrder.forEach((name, index) => {
+                const data = planetData[name];
+                const orbitRadius = data.distance;
+                const orbitSpeed = data.speed;
+                
+                // Create planet group
+                const planetGroup = new THREE.Group();
+                
+                // Planet sphere
+                const geo = new THREE.SphereGeometry(data.radius, 32, 32);
+                const mat = new THREE.MeshStandardMaterial({ 
+                    color: data.color,
+                    flatShading: false
+                });
+                const planet = new THREE.Mesh(geo, mat);
+                planet.userData = { ...data, name };
+                planetGroup.add(planet);
+                
+                // Rings for gas giants
+                if (data.rings) {
+                    createRings(planetGroup, name);
+                }
+                
+                // Orbit path (dashed)
+                const orbitGeo = new THREE RingGeometry(orbitRadius - 0.5, orbitRadius + 0.5, 128);
+                const orbitMat = new THREE.MeshBasicMaterial({ 
+                    color: 0x555577,
+                    transparent: true,
+                    opacity: 0.3,
+                    side: THREE.DoubleSide
+                });
+                const orbit = new THREE.Mesh(orbitGeo, orbitMat);
+                orbit.rotation.x = -Math.PI / 2;
+                planetGroup.add(orbit);
+                
+                // Position planet on initial orbit
+                planetGroup.position.x = orbitRadius;
+                planetGroup.rotation.z = (Math.random() * Math.PI * 2);
+                
+                // Add label
+                addPlanetLabel(planetGroup, name);
+                
+                solarSystem.add(planetGroup);
+                
+                // Animate
+                planetGroup.userData.orbitSpeed = orbitSpeed;
+                planetGroup.userData.orbitRadius = orbitRadius;
+            });
+
+            // Add asteroid belt between Mars and Jupiter
+            addAsteroidBelt();
+        }
+
+        function createRings(planetGroup, name) {
+            const ringGeo = new THREE.RingGeometry(5.5, 7, 64);
+            const ringMat = new THREE.MeshBasicMaterial({ 
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.4,
+                side: THREE.DoubleSide
+            });
+            const rings = new THREE.Mesh(ringGeo, ringMat);
+            rings.rotation.x = Math.PI / 2;
+            
+            // Different ring tilt per planet
+            const tilts = {
+                jupiter: 0.1,
+                saturn: Math.PI / 2.5,
+                uranus: Math.PI / 2 + 0.5,
+                neptune: 0.2
+            };
+            
+            rings.rotation.z = tilts[name] || 0.1;
+            planetGroup.add(rings);
+        }
+
+        function addPlanetLabel(planetGroup, name) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 100;
+            canvas.height = 30;
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 11px Orbitron';
+            ctx.textAlign = 'center';
+            ctx.fillText(name, 50, 20);
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.SpriteMaterial({ 
+                map: texture,
+                transparent: true
+            });
+            const sprite = new THREE.Sprite(material);
+            sprite.scale.set(2, 0.5, 2);
+            sprite.position.y = planetGroup.userData.radius + 0.5;
+            planetGroup.add(sprite);
+        }
+
+        function addAsteroidBelt() {
+            const beltGroup = new THREE.Group();
+            
+            // Asteroid belt between Mars and Jupiter
+            const asteroidCount = 50;
+            
+            for (let i = 0; i < asteroidCount; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 120 + Math.random() * 40; // Between Mars and Jupiter orbits
+                const distance = Math.sqrt(radius * radius);
+                
+                const asteroid = new THREE.Group();
+                
+                const size = 0.5 + Math.random() * 2;
+                const geo = new THREE.SphereGeometry(size, 8, 8);
+                const mat = new THREE.MeshStandardMaterial({ 
+                    color: 0x8c8c8c,
+                    roughness: 0.8
+                });
+                const asteroidMesh = new THREE.Mesh(geo, mat);
+                asteroidMesh.position.set(
+                    Math.cos(angle) * radius,
+                    Math.sin(angle) * radius * 0.3,
+                    0
+                );
+                asteroid.add(asteroidMesh);
+                
+                asteroid.rotation.z = Math.random() * Math.PI * 2;
+                asteroid.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius * 0.3, 0);
+                beltGroup.add(asteroid);
+            }
+            
+            solarSystem.add(beltGroup);
+        }
+
+        function createLights() {
+            // Ambient light
+            const ambientLight = new THREE.AmbientLight(0x2a2a50, 0.5);
+            scene.add(ambientLight);
+
+            // Directional light (sun-like)
+            const dirLight = new THREE.DirectionalLight(0xffd700, 1.5);
+            dirLight.position.set(100, 200, 100);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            // Point light for sun
+            const sunLight = new THREE.PointLight(0xffd700, 2, 500);
+            sunLight.distance = 200;
+            scene.add(sunLight);
+
+            // Secondary light
+            const hemiLight = new THREE.HemisphereLight(0x1a1a3d, 0x0d0d20, 0.3);
+            scene.add(hemiLight);
+        }
+
+        function createComposer() {
+            const composer = new EffectComposer(renderer);
+            composer.setSize(window.innerWidth, window.innerHeight);
+            
+            const renderPass = new RenderPass(scene, camera);
+            composer.addPass(renderPass);
+            
+            const smaapass = new SMAAPass(window.innerWidth, window.innerHeight, false);
+            composer.addPass(smaapass);
+            
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                composer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function setupControls() {
+            // Time control buttons
+            const timeButtons = document.querySelectorAll('.time-step-btn');
+            const yearDisplay = document.getElementById('yearDisplay');
+            const yearDisplay2 = document.getElementById('yearDisplay2');
+            const infoContent = document.getElementById('historicalContext');
+
+            // Initialize with 525 d.C.
+            let currentYear = '525';
+
+            // Update UI
+            function updateYearDisplay(year) {
+                currentYear = year;
+                yearDisplay.textContent = `${year} d.C.`;
+                yearDisplay2.textContent = `${year} d.C.`;
+                
+                const data = historicalData[year] || historicalData['525'];
+                infoContent.innerHTML = `
+                    <p><strong>${data.year}</strong></p>
+                    <p class="description">${data.context}</p>
+                    ${data.events ? `<p><strong>Eventos:</strong> ${data.events.join(', ')}</p>` : ''}
+                `;
+            }
+
+            // Set initial display
+            updateYearDisplay('525');
+
+            // Button click handlers
+            timeButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const step = parseInt(btn.dataset.step);
+                    let newYear = parseInt(currentYear) + step;
+                    
+                    // Clamp between 525 and 2026
+                    newYear = Math.max(525, Math.min(2026, newYear));
+                    newYear = newYear.toString();
+                    
+                    updateYearDisplay(newYear);
+                    
+                    // Animate to that position
+                    timeProgress = (parseInt(newYear) - 525) / (2026 - 525);
+                });
+            });
+
+            // Speed control
+            const speedButtons = document.querySelectorAll('.speed-btn');
+            let timeMultiplier = 1;
+
+            speedButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    speedButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    timeMultiplier = parseInt(btn.dataset.speed);
+                });
+            });
+
+            // Play/pause
+            let animationId = null;
+            let startTime = null;
+
+            function animateLoop() {
+                animationId = requestAnimationFrame(animateLoop);
+                
+                const elapsed = clock.getElapsedTime();
+                
+                // Rotate sun
+                solarSystem.children[0].rotation.y += 0.002;
+                
+                // Orbit planets
+                solarSystem.children.forEach((child, i) => {
+                    if (child.userData && child.userData.orbitSpeed) {
+                        child.rotation.z += child.userData.orbitSpeed * timeMultiplier;
+                        
+                        // Tilt for visual interest
+                        child.position.y = Math.sin(elapsed * 2 + i) * 5;
+                    }
+                });
+                
+                controls.update();
+                composer.render();
+            }
+
+            // Start animation
+            clock = new THREE.Clock();
+            animateLoop();
+
+            // Auto-advance time when playing
+            function playTime() {
+                if (!isPlaying) return;
+                
+                timeProgress += 0.001 * timeMultiplier;
+                if (timeProgress >= 1) {
+                    timeProgress = 1;
+                    isPlaying = false;
+                    // Find and click the 2026 button
+                    const endBtn = document.querySelector(`.time-step-btn[data-step="1500"]`);
+                    if (endBtn) endBtn.click();
+                }
+                
+                // Update UI based on time progress
+                const year = Math.round(525 + timeProgress * (2026 - 525));
+                updateYearDisplay(year.toString());
+            }
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    isPlaying = !isPlaying;
+                    const playBtn = document.querySelector('.time-step-btn[data-step="0"]');
+                    if (playBtn) playBtn.click();
+                }
+            });
+        }
+
+        function createMusic() {
+            const musicToggle = document.getElementById('musicToggle');
+            
+            musicToggle.addEventListener('click', () => {
+                musicEnabled = !musicEnabled;
+                musicToggle.setAttribute('aria-pressed', musicEnabled);
+                
+                if (musicEnabled) {
+                    startAmbientMusic();
+                    musicToggle.innerHTML = `
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="width: 20px; height: 20px;">
+                            <polygon points="5,3 19,12 5,21"/>
+                        </svg>
+                    `;
+                } else {
+                    stopAmbientMusic();
+                    musicToggle.innerHTML = `
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="width: 20px; height: 20px;">
+                            <path d="M12 1L3 5v6c0 5.52 3.82 10.74 9 12 5.18-1.26 9-6.48 9-12V5l-9-4z"/>
+                        </svg>
+                    `;
+                }
+            });
+        }
+
+        function startAmbientMusic() {
+            if (!window.AudioContext && !window.webkitAudioContext) {
+                console.log('Web Audio API not supported');
+                return;
+            }
+
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Create a simple ambient sound using oscillator
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.type = 'sine';
+                oscillator.frequency.value = 110; // A3 note
+                oscillator.frequency.exponentialRampToValueAtTime(87, audioContext.currentTime + 0.1);
+                
+                gainNode.gain.value = 0.05;
+                gainNode.gain.exponentialRampToValueAtTime(0.02, audioContext.currentTime + 600);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.start(audioContext.currentTime);
+                
+                // Fade out after 60 seconds
+                setTimeout(() => {
+                    if (audioContext && musicEnabled) {
+                        oscillator.frequency.setValueAtTime(0.001, audioContext.currentTime);
+                    }
+                }, 60000);
+            } catch (e) {
+                console.warn('Could not start music:', e);
+            }
+        }
+
+        function stopAmbientMusic() {
+            if (audioContext) {
+                audioContext.close();
+                audioContext = null;
+            }
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Smooth interaction for planet clicks
+        solarSystem.traverse(object => {
+            if (object.isMesh) {
+                object.userData.isClickable = true;
+                object.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showPlanetInfo(object.userData);
+                });
+            }
+        });
+
+        function showPlanetInfo(planetData) {
+            const infoPanel = document.querySelector('.info-panel:first-child');
+            if (!infoPanel) return;
+            
+            infoPanel.innerHTML = `
+                <h3>${planetData.name}</h3>
+                <p><strong>Información:</strong> ${planetData.info}</p>
+                <p class="description">Planeta en órbita alrededor del Sol</p>
+            `;
+        }
+
+        // Initialize with auto-play of time
+        setTimeout(() => {
+            // Begin the journey - auto advance slowly
+            const startBtn = document.querySelector('.time-step-btn[data-step="-100"]');
+            if (startBtn) {
+                setTimeout(() => startBtn.click(), 1000);
+                setTimeout(() => startBtn.click(), 3000);
+                setTimeout(() => startBtn.click(), 5000);
+            }
+        }, 500);
+    </script>
+</body>
+</html>
